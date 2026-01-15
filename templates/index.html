@@ -1,0 +1,152 @@
+{% extends "layout.html" %}
+
+{% block title %}Dashboard - Hospital Harmony{% endblock %}
+
+{% block content %}
+
+
+            <div class="border-b border-gray-200 pb-4 mb-6">
+                <h1 class="text-3xl font-bold text-gray-900">Dashboard</h1>
+                <p class="text-gray-600 mt-1">Welcome back, Dr. Mehta</p>
+            </div>
+
+            <!-- Stats Grid -->
+            <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4 mb-6">
+                <div class="card-hover bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-medium text-gray-600">Total Beds</p>
+                            <p class="text-3xl font-bold text-gray-900 mt-2">{{ total_beds }}</p>
+                            <p class="text-xs text-gray-500 mt-1">Hospital capacity</p>
+                        </div>
+                        <div class="gradient-primary w-12 h-12 rounded-lg flex items-center justify-center">
+                            <i class="fas fa-bed text-white text-xl"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card-hover bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-medium text-gray-600">Occupied Beds</p>
+                            <p class="text-3xl font-bold text-gray-900 mt-2">{{ occupied }}</p>
+                            <p class="text-xs text-red-500 mt-1">{{ "%.1f"|format((occupied/total_beds*100) if total_beds > 0 else 0) }}% occupancy</p>
+                        </div>
+                        <div class="gradient-danger w-12 h-12 rounded-lg flex items-center justify-center">
+                            <i class="fas fa-hospital-user text-white text-xl"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card-hover bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-medium text-gray-600">Total Patients</p>
+                            <p class="text-3xl font-bold text-gray-900 mt-2">{{ patients }}</p>
+                            <p class="text-xs text-gray-500 mt-1">Active admissions</p>
+                        </div>
+                        <div class="gradient-success w-12 h-12 rounded-lg flex items-center justify-center">
+                            <i class="fas fa-users text-white text-xl"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card-hover bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-medium text-gray-600">Inventory Items</p>
+                            <p class="text-3xl font-bold text-gray-900 mt-2">{{ total_items }}</p>
+                            <p class="text-xs text-gray-500 mt-1">Total stock</p>
+                        </div>
+                        <div class="gradient-warning w-12 h-12 rounded-lg flex items-center justify-center">
+                            <i class="fas fa-boxes text-white text-xl"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts Section -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                <!-- Bed Usage Chart -->
+                <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4">Bed Usage</h3>
+                    <canvas id="bedChart" class="w-full" style="max-height: 300px;"></canvas>
+                </div>
+
+                <!-- Quick Actions -->
+                <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4">Quick Actions</h3>
+                    <div class="space-y-3">
+                        <a href="/patients" class="block p-4 border border-gray-200 rounded-lg hover:border-blue-500 hover:bg-blue-50 transition">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center">
+                                    <i class="fas fa-users text-blue-600 text-2xl mr-4"></i>
+                                    <div>
+                                        <p class="font-semibold text-gray-900">Manage Patients</p>
+                                        <p class="text-sm text-gray-500">View and update patient records</p>
+                                    </div>
+                                </div>
+                                <i class="fas fa-chevron-right text-gray-400"></i>
+                            </div>
+                        </a>
+                        <a href="/beds" class="block p-4 border border-gray-200 rounded-lg hover:border-green-500 hover:bg-green-50 transition">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center">
+                                    <i class="fas fa-bed text-green-600 text-2xl mr-4"></i>
+                                    <div>
+                                        <p class="font-semibold text-gray-900">Manage Beds</p>
+                                        <p class="text-sm text-gray-500">Track bed availability</p>
+                                    </div>
+                                </div>
+                                <i class="fas fa-chevron-right text-gray-400"></i>
+                            </div>
+                        </a>
+                        <a href="/inventory" class="block p-4 border border-gray-200 rounded-lg hover:border-purple-500 hover:bg-purple-50 transition">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center">
+                                    <i class="fas fa-boxes text-purple-600 text-2xl mr-4"></i>
+                                    <div>
+                                        <p class="font-semibold text-gray-900">Check Inventory</p>
+                                        <p class="text-sm text-gray-500">Monitor stock levels</p>
+                                    </div>
+                                </div>
+                                <i class="fas fa-chevron-right text-gray-400"></i>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+            </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Bed Chart
+    const ctx = document.getElementById('bedChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: ['Occupied', 'Available'],
+            datasets: [{
+                data: [{{ bed_chart.occupied }}, {{ bed_chart.available }}],
+                backgroundColor: ['#ef4444', '#10b981'],
+                borderWidth: 0
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: true,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: {
+                        padding: 20,
+                        font: {
+                            size: 14
+                        }
+                    }
+                }
+            }
+        }
+    });
+</script>
+{% endblock %}
